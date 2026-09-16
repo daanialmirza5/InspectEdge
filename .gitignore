@@ -1,0 +1,43 @@
+# --- Python / backend ---
+backend/.venv/
+__pycache__/
+*.pyc
+*.db
+*.db-journal
+backend/inspectedge.db
+backend/install_log.txt
+backend/server_log.txt
+backend/.pytest_cache/
+backend/tests/_tmp_test_data/
+
+# --- Node / frontend ---
+frontend/node_modules/
+frontend/dist/
+frontend/dev_log.txt
+npm-debug.log*
+
+# --- Model weights (large binaries; fetch/train, don't commit) ---
+models/*.pt
+models/*.onnx
+!models/README.md
+
+# --- Runtime data (evidence images/videos, not source-controlled) ---
+data/uploads/**
+!data/uploads/**/
+!data/uploads/**/.gitkeep
+data/results/**
+
+# --- ML run artifacts ---
+ml/runs/
+runs/
+
+# --- Editors / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- Env ---
+.env
+backend/.env
+frontend/.env.local
