@@ -6,6 +6,15 @@ training.
 
 ## Public industrial datasets
 
+### NEU-DET (used for the published model)
+
+1,797 grayscale 200 × 200 images of hot-rolled steel strip with bounding boxes for six
+defect types. `python ml/fetch_neu_det.py --out data/neu_det` downloads the corrected
+version (`KeenForgeAI/NEU-DET-corrected`, pinned revision) in YOLO format and writes the
+dataset YAML. The corrections are CC BY 4.0; the original images have no stated licence and
+are shared for research, so cite the authors (see `docs/MODEL_CARD.md`) and check terms
+before commercial use.
+
 ### MVTec AD
 
 Widely used industrial anomaly-detection benchmark (bottle, cable,

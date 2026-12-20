@@ -19,6 +19,7 @@
 - [System Architecture](#system-architecture)
 - [Key Features](#key-features)
 - [Visual Walkthrough & Screenshots](#visual-walkthrough--screenshots)
+- [Trained Defect Model (NEU-DET)](#trained-defect-model-neu-det)
 - [Honesty & Model Transparency Statement](#honesty--model-transparency-statement)
 - [Technology Stack](#technology-stack)
 - [Getting Started](#getting-started)
@@ -149,14 +150,30 @@ All screenshots below are captured directly from the live, working InspectEdge a
 
 ---
 
+## Trained Defect Model (NEU-DET)
+
+A real defect model is published with the project: YOLOv8-nano fine-tuned on the NEU steel
+surface defect dataset (6 classes), trained on GitHub Actions CPU runners
+([workflow](.github/workflows/train.yml), [run 50679540147](https://github.com/daanialmirza5/InspectEdge/actions/runs/50679540147)).
+
+On the held-out test split: mAP50 **0.715**, mAP50-95 **0.417**, precision 0.646, recall 0.694.
+Per-class results, data licence, training settings and limits are in the
+[model card](docs/MODEL_CARD.md).
+
+```bash
+python ml/download_model.py      # verifies the SHA-256 and installs models/defect_model.pt
+```
+
+---
+
 ## Honesty & Model Transparency Statement
 
 InspectEdge is engineered with zero fabricated results:
 
-1. **Demo Model Fallback**: The pre-bundled default model is a general-purpose COCO object detector (`yolov8n.pt`), used strictly to exercise the end-to-end data pipeline. It is **not** a calibrated industrial defect model. Any result generated with this model is explicitly tagged with `model_is_demo: true` and displayed with a warning banner in the user interface.
+1. **Demo Model Fallback**: Without `models/defect_model.pt`, the app falls back to a general-purpose COCO object detector (`yolov8n.pt`), used strictly to exercise the end-to-end data pipeline. It is **not** a defect model. Install the trained NEU-DET model above for real defect detection. Any result generated with the demo model is explicitly tagged with `model_is_demo: true` and displayed with a warning banner in the user interface.
 2. **Missing Model Handling**: If no model weights are present, the system never fabricates a PASS or REJECT; it returns an explicit `REVIEW` status with the reason `"no inference model is installed/loaded"`.
 3. **Database-Driven Statistics**: All dashboard figures, defect charts, and analytics are calculated directly from stored SQLite records — fresh installations render clear empty states rather than mock data.
-4. **Validation Metrics**: No unverified precision or recall figures are claimed. Real evaluation metrics are computed solely via `ml/validate.py` against user-provided test splits.
+4. **Validation Metrics**: The only accuracy figures claimed are the NEU-DET test-split numbers in the [model card](docs/MODEL_CARD.md), produced by `ml/validate.py` in a public CI run. They describe that dataset only, not your production line.
 
 ---
 
@@ -242,14 +259,25 @@ InspectEdge is engineered with zero fabricated results:
 
 ## Model Training & Export Pipeline
 
-InspectEdge includes standalone Python scripts in `ml/` for training custom defect detection models:
+InspectEdge includes standalone Python scripts in `ml/` for training custom defect detection models.
+
+To reproduce the published NEU-DET model, run the **Train defect model** workflow from the
+Actions tab, or locally:
+
+```bash
+pip install -r backend/requirements.txt -r ml/requirements.txt
+python ml/fetch_neu_det.py --out data/neu_det     # pinned dataset revision
+python ml/train.py --data data/neu_det/dataset.yaml --model yolov8n.pt --epochs 100 --imgsz 224 --batch 32 --seed 0
+```
+
+For your own dataset:
 
 ```bash
 # 1. Validate dataset format and bounding box coordinates
 python ml/dataset_checks.py --data data/dataset.yaml
 
 # 2. Train custom YOLOv8 model
-python ml/train.py --data data/dataset.yaml --epochs 100 --imgsz 640 --weights yolov8n.pt
+python ml/train.py --data data/dataset.yaml --epochs 100 --imgsz 640 --model yolov8n.pt
 
 # 3. Evaluate precision, recall, and mAP on test split
 python ml/validate.py --data data/dataset.yaml --weights runs/detect/train/weights/best.pt
@@ -265,7 +293,7 @@ curl -X POST http://localhost:8000/api/model/reload
 
 ## Dataset Guide
 
-For details on dataset preparation, labeling in standard YOLO format (`<class_id> <x_center> <y_center> <width> <height>`), and working with public benchmark datasets like MVTec AD and MVTec LOCO AD, consult [docs/DATASET_GUIDE.md](docs/DATASET_GUIDE.md).
+For details on dataset preparation, labeling in standard YOLO format (`<class_id> <x_center> <y_center> <width> <height>`), and working with public datasets like NEU-DET, MVTec AD and MVTec LOCO AD, consult [docs/DATASET_GUIDE.md](docs/DATASET_GUIDE.md).
 
 ---
 
@@ -298,7 +326,7 @@ For complete schemas and request/response payloads, refer to [docs/API.md](docs/
 InspectEdge includes automated test suites covering backend API routes, image preprocessing, decision algorithms, and frontend components.
 
 ```bash
-# Run backend pytest suite (29 tests)
+# Run backend pytest suite (36 tests)
 cd backend
 pytest -v
 
@@ -315,7 +343,7 @@ npm run build
 
 ## Known Limitations & Design Tradeoffs
 
-- **Demo Model**: Fallback `yolov8n.pt` detects standard COCO classes (e.g., bottles, cups) rather than micro-surface cracks or solder voids. A custom-trained checkpoint must be placed in `models/defect_model.pt` for manufacturing defect detection.
+- **One trained domain**: The published model covers NEU-DET steel surface defects only. Other products need their own labelled data and training run; without `models/defect_model.pt` the app falls back to the COCO demo model, which detects everyday objects, not defects.
 - **Video Inspection**: Video inspection processes bounded, sampled keyframes synchronously to maintain predictable memory usage on edge hardware.
 - **Single-Tenant Local Deployment**: Designed for local workstation/edge deployment without multi-tenant authentication or role-based access control.
 - **Safety Certification**: InspectEdge is a decision-support and inspection assistance tool; it is not a safety-certified industrial interlock.

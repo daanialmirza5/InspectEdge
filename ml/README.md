@@ -24,6 +24,15 @@ labeled dataset before any of this produces a real model — see
   confusion matrix to `runs/validate/`.
 - `export.py` — copies/exports a trained checkpoint into `../models/defect_model.pt`
   (optionally via ONNX) so the backend can pick it up.
+- `fetch_neu_det.py` — downloads the NEU-DET steel defect dataset at a pinned revision and
+  writes its `dataset.yaml`.
+- `check_model_in_app.py` — loads a checkpoint through the app's own `InspectionEngine` and
+  fails unless it detects defects on test images; the training workflow runs it last.
+- `download_model.py` — installs the published NEU-DET model after checking its SHA-256.
+
+The **Train defect model** workflow (`.github/workflows/train.yml`) runs fetch → checks →
+train → validate (test and val) → in-app check on a GitHub CPU runner and uploads the
+weights, metrics and plots. Its result is documented in `../docs/MODEL_CARD.md`.
 
 ## Example workflow
 
