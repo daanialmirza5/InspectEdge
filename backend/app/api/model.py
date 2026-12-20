@@ -24,6 +24,7 @@ def model_status() -> ModelStatusOut:
         loaded=info.loaded,
         error=info.error,
         class_names=info.class_names,
+        train_imgsz=info.train_imgsz,
     )
 
 

@@ -91,7 +91,11 @@ export default function Settings() {
 
           <div className="form-row">
             <label>Inference image size</label>
-            <input type="number" min={64} max={1920} step={32} value={settings.image_size} onChange={(e) => update("image_size", parseInt(e.target.value || "640"))} />
+            <input type="number" min={0} max={1920} step={32} value={settings.image_size} onChange={(e) => update("image_size", parseInt(e.target.value || "0"))} />
+            <span className="hint">
+              0 = automatic: the size the active model was trained at
+              {model?.train_imgsz ? ` (${model.train_imgsz} px)` : ""}. Running a model at a different size changes how large defects look to it.
+            </span>
           </div>
 
           <div className="form-row">

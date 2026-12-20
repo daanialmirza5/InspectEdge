@@ -11,7 +11,8 @@ DEFAULTS: dict[str, tuple[str, str]] = {
     # key: (default_value, value_type)
     "confidence_threshold": ("0.40", "float"),
     "iou_threshold": ("0.45", "float"),
-    "image_size": ("640", "int"),
+    # 0 = automatic: the size the active model was trained at (see inference.resolve_image_size)
+    "image_size": ("0", "int"),
     "reject_classes": ("", "list"),
     "review_classes": ("", "list"),
     "reject_min_confidence": ("0.60", "float"),

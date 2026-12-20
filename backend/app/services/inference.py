@@ -36,6 +36,36 @@ SEVERITY_COLORS = {
     "low": (0, 200, 0),       # green
 }
 
+FALLBACK_IMAGE_SIZE = 640
+
+
+def resolve_image_size(requested: int | None, train_imgsz: int | None) -> int:
+    """Picks the inference size.
+
+    A positive setting is used as given. 0 (the default) means "automatic":
+    run at the size the active model was trained at, because a model sees
+    defects at the wrong scale when the input is resized differently from
+    training. Models that do not record their training size fall back to 640.
+    """
+    if requested and requested > 0:
+        return int(requested)
+    if train_imgsz and train_imgsz > 0:
+        return int(train_imgsz)
+    return FALLBACK_IMAGE_SIZE
+
+
+def _train_imgsz(model) -> int | None:
+    """Reads the training image size stored in an Ultralytics checkpoint, if any."""
+    ckpt = getattr(model, "ckpt", None)
+    args = ckpt.get("train_args") if isinstance(ckpt, dict) else None
+    value = args.get("imgsz") if isinstance(args, dict) else None
+    if isinstance(value, (list, tuple)) and value:
+        value = max(value)
+    try:
+        return int(value) if value else None
+    except (TypeError, ValueError):
+        return None
+
 
 @dataclass
 class RawDetection:
@@ -57,6 +87,7 @@ class InferenceResult:
     height: int
     processing_time_ms: float
     warnings: list[str] = field(default_factory=list)
+    image_size_used: int | None = None
     model_available: bool = True
     error: str | None = None
 
@@ -76,6 +107,7 @@ class ModelInfo:
     loaded: bool = False
     error: str | None = None
     class_names: list[str] = field(default_factory=list)
+    train_imgsz: int | None = None
 
 
 def _severity_for(confidence: float) -> str:
@@ -152,6 +184,7 @@ class InspectionEngine:
                 loaded=True,
                 error=None,
                 class_names=names,
+                train_imgsz=_train_imgsz(model),
             )
         except Exception as exc:  # model file present but failed to load
             self._model = None
@@ -189,12 +222,13 @@ class InspectionEngine:
                 error=self.info.error,
             )
 
+        imgsz = resolve_image_size(image_size, self.info.train_imgsz)
         try:
             results = self._model.predict(
                 source=image,
                 conf=confidence_threshold,
                 iou=iou_threshold,
-                imgsz=image_size,
+                imgsz=imgsz,
                 verbose=False,
             )
         except Exception as exc:
@@ -239,6 +273,7 @@ class InspectionEngine:
             processing_time_ms=elapsed_ms,
             warnings=[],
             model_available=True,
+            image_size_used=imgsz,
         )
 
     def inspect_image(self, image: np.ndarray, **kwargs) -> InferenceResult:

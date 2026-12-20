@@ -22,6 +22,7 @@ class ModelStatusOut(BaseModel):
     loaded: bool
     error: str | None
     class_names: list[str] = []
+    train_imgsz: int | None = None
 
 
 class CameraStatusOut(BaseModel):

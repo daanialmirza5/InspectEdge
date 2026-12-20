@@ -77,6 +77,7 @@ export interface ModelStatusOut {
   loaded: boolean;
   error: string | null;
   class_names: string[];
+  train_imgsz?: number | null;
 }
 
 export interface CameraStatusOut {
