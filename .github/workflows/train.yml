@@ -1,0 +1,85 @@
+name: Train defect model
+
+# Trains the NEU-DET steel defect detector from scratch on a GitHub-hosted
+# runner, scores it on the held-out test split, checks it inside the app,
+# and uploads the weights, metrics and plots. Start it from the Actions tab.
+
+on:
+  workflow_dispatch:
+    inputs:
+      epochs:
+        description: Training epochs
+        default: "100"
+      imgsz:
+        description: Training image size (NEU-DET images are 200 x 200)
+        default: "224"
+      batch:
+        description: Batch size
+        default: "32"
+      model:
+        description: Starting checkpoint
+        default: yolov8n.pt
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      EPOCHS: ${{ inputs.epochs }}
+      IMGSZ: ${{ inputs.imgsz }}
+      BATCH: ${{ inputs.batch }}
+      BASE_MODEL: ${{ inputs.model }}
+      CLASSES: crazing,inclusion,patches,pitted_surface,rolled-in_scale,scratches
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            ml/requirements.txt
+      - name: Install system library for OpenCV
+        run: sudo apt-get update && sudo apt-get install -y libgl1
+      - name: Install PyTorch (CPU)
+        run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r backend/requirements.txt -r ml/requirements.txt
+
+      - name: Record the environment
+        run: |
+          mkdir -p runs
+          { echo "date: $(date -u +%FT%TZ)"; echo "commit: $GITHUB_SHA"; echo "cpus: $(nproc)";
+            lscpu | grep 'Model name'; free -g | head -2; pip freeze; } > runs/environment.txt
+
+      - name: Download NEU-DET (pinned revision)
+        run: python ml/fetch_neu_det.py --out data/neu_det
+      - name: Check the dataset
+        run: python ml/dataset_checks.py --data data/neu_det
+
+      - name: Train
+        run: |
+          python ml/train.py --data data/neu_det/dataset.yaml --model "$BASE_MODEL" \
+            --epochs "$EPOCHS" --imgsz "$IMGSZ" --batch "$BATCH" --device cpu \
+            --workers 4 --cache ram --seed 0 --project "$PWD/runs/train" --name neu_det
+
+      - name: Score on the held-out test split
+        run: |
+          python ml/validate.py --weights runs/train/neu_det/weights/best.pt --data data/neu_det/dataset.yaml --split test --name test
+          python ml/validate.py --weights runs/train/neu_det/weights/best.pt --data data/neu_det/dataset.yaml --split val --name val
+
+      - name: Check the model inside the app
+        run: |
+          python ml/check_model_in_app.py --weights runs/train/neu_det/weights/best.pt \
+            --images data/neu_det/images/test --expect-classes "$CLASSES"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: neu-det-model-${{ github.run_number }}
+          path: |
+            runs/
+            !runs/**/*.cache
+          retention-days: 30

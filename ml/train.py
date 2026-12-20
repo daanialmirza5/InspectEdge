@@ -31,6 +31,9 @@ def main() -> int:
     parser.add_argument("--name", default="inspectedge_run", help="Run name under runs/detect/")
     parser.add_argument("--patience", type=int, default=50, help="Early-stopping patience (epochs with no val improvement)")
     parser.add_argument("--seed", type=int, default=0, help="Random seed for reproducibility")
+    parser.add_argument("--workers", type=int, default=8, help="Data-loading worker processes (lower this on small machines)")
+    parser.add_argument("--cache", default=None, choices=[None, "ram", "disk"], help="Cache decoded images to speed up epochs")
+    parser.add_argument("--project", default=None, help="Parent folder for run outputs (default: ultralytics' runs/detect)")
     args = parser.parse_args()
 
     if not args.data.exists():
@@ -53,6 +56,10 @@ def main() -> int:
         name=args.name,
         patience=args.patience,
         seed=args.seed,
+        deterministic=True,
+        workers=args.workers,
+        cache=args.cache or False,
+        project=args.project,
     )
     print(f"\nTraining complete. Best weights: {model.trainer.best}")
     print("Next: python ml/validate.py --weights <best.pt> --data", args.data)

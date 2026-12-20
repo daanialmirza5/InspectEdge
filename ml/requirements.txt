@@ -1,0 +1,2 @@
+# Extra packages for the ML scripts (the backend requirements already include ultralytics)
+huggingface_hub>=0.24

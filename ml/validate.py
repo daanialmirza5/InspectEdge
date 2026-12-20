@@ -19,7 +19,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument("--weights", required=True, type=Path)
     parser.add_argument("--data", required=True, type=Path)
-    parser.add_argument("--imgsz", type=int, default=640)
+    parser.add_argument("--imgsz", type=int, default=0, help="0 = the size the model was trained at (recommended)")
     parser.add_argument("--split", default="val", choices=["val", "test"])
     parser.add_argument("--name", default="inspectedge_validate")
     args = parser.parse_args()
@@ -38,13 +38,18 @@ def main() -> int:
         return 1
 
     model = YOLO(str(args.weights))
-    metrics = model.val(data=str(args.data), imgsz=args.imgsz, split=args.split, name=args.name)
+    imgsz = args.imgsz
+    if imgsz <= 0:
+        train_args = (getattr(model, "ckpt", None) or {}).get("train_args") or {}
+        imgsz = int(train_args.get("imgsz") or 640)
+    metrics = model.val(data=str(args.data), imgsz=imgsz, split=args.split, name=args.name)
 
     summary = {
         "evaluated_at": datetime.now(timezone.utc).isoformat(),
         "weights": str(args.weights),
         "dataset": str(args.data),
         "split": args.split,
+        "imgsz": imgsz,
         "precision_mean": float(metrics.box.mp),
         "recall_mean": float(metrics.box.mr),
         "map50": float(metrics.box.map50),

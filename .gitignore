@@ -27,6 +27,9 @@ data/uploads/**
 !data/uploads/**/.gitkeep
 data/results/**
 
+# --- Downloaded datasets (fetched by ml/fetch_neu_det.py, never committed) ---
+data/neu_det/
+
 # --- ML run artifacts ---
 ml/runs/
 runs/
