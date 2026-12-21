@@ -162,7 +162,7 @@ function render() {
     const extra = found.length - hits;
     text =
       `Found ${hits} of the ${state.truth.length} labelled defect${state.truth.length === 1 ? "" : "s"}` +
-      (extra ? `, plus ${extra} box${extra === 1 ? "" : "es"} that match no label.` : ".");
+      (extra ? `, plus ${extra} box${extra === 1 ? " that matches" : "es that match"} no label.` : ".");
   }
   $("summary").textContent = text;
 }
