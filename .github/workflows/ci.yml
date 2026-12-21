@@ -49,3 +49,15 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  demo:
+    name: Browser demo unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Pre- and post-processing tests
+        working-directory: demo
+        run: node --test "tests/*.test.mjs"

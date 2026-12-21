@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>InspectEdge: steel defect detector in your browser</title>
+  <meta name="description" content="A YOLOv8-nano steel surface defect detector, trained on NEU-DET, running fully in the browser with ONNX Runtime Web.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Steel defect detector, running in your browser</h1>
+    <p class="lede">
+      A YOLOv8-nano model trained on photos of hot-rolled steel strip finds six kinds of surface defect.
+      Pick a held-out test image, or upload your own. The model runs on your device and nothing is uploaded.
+    </p>
+    <p class="links">
+      <a href="https://github.com/daanialmirza5/InspectEdge">Source code</a>
+      <a href="https://github.com/daanialmirza5/InspectEdge/blob/main/docs/MODEL_CARD.md">Model card</a>
+    </p>
+  </header>
+
+  <main>
+    <section class="bench" aria-label="Detector">
+      <div class="viewer">
+        <canvas id="view" width="448" height="448" aria-label="Selected image with detected defects"></canvas>
+        <p id="status" class="status" role="status">Loading the model (about 12 MB)...</p>
+      </div>
+
+      <div class="panel">
+        <div class="control">
+          <label for="conf">Confidence threshold <output id="confOut" for="conf">0.25</output></label>
+          <input id="conf" type="range" min="0.05" max="0.95" step="0.05" value="0.25">
+        </div>
+        <div class="control check">
+          <input id="truth" type="checkbox" checked>
+          <label for="truth">Show the labelled defects (dashed)</label>
+        </div>
+        <div class="control">
+          <label class="upload" for="file">Upload an image</label>
+          <input id="file" type="file" accept="image/*">
+          <p class="hint">It was trained only on 200 px grayscale steel crops, so other photos will give odd results.</p>
+        </div>
+
+        <div class="readout" aria-live="polite">
+          <p id="summary" class="summary"></p>
+          <ol id="dets" class="dets"></ol>
+          <p id="timing" class="timing"></p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="samplesTitle">
+      <h2 id="samplesTitle">Test images</h2>
+      <p class="note" id="sampleRule">The first two test images of each class by file number, not picked by hand. They load from Hugging Face.</p>
+      <ul id="samples" class="samples"></ul>
+      <ul class="legend" id="legend" aria-label="Defect classes"></ul>
+    </section>
+
+    <section aria-labelledby="howTitle" class="how">
+      <h2 id="howTitle">How good is it</h2>
+      <table class="scores">
+        <caption>Held-out test split: 180 images, 420 labelled defects</caption>
+        <thead><tr><th scope="col">Model file</th><th scope="col">Precision</th><th scope="col">Recall</th><th scope="col">mAP50</th><th scope="col">mAP50-95</th></tr></thead>
+        <tbody id="scoreRows"><tr><td colspan="5">Loading...</td></tr></tbody>
+      </table>
+      <p>
+        Both rows come from the same Ultralytics evaluation, run by the build that made this page.
+        The browser uses the ONNX file. A browser test also checks that this page finds the same boxes as the Python model on every sample image.
+      </p>
+      <p>
+        Weak spots: crazing (AP50 0.30, finds 18% of its boxes) and rolled-in scale (AP50 0.57) look like texture rather than objects.
+        Scratches (0.96) and patches (0.90) are easy. With 420 test boxes, a few points of difference is noise.
+      </p>
+      <p class="credit">
+        Images: NEU surface defect database (K. Song and Y. Yan, Northeastern University), corrected labels by
+        <a href="https://huggingface.co/datasets/KeenForgeAI/NEU-DET-corrected">KeenForgeAI/NEU-DET-corrected</a> (CC BY 4.0).
+        The original images are shared for research; they are loaded from that dataset and are not stored here.
+        <span id="build"></span>
+      </p>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+name: Browser demo
+
+# Exports the published model to ONNX, scores it, builds the static demo,
+# checks in a real browser that it finds the same boxes as the Python model,
+# and only then deploys it to GitHub Pages.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - demo/**
+      - ml/build_demo.py
+      - ml/download_model.py
+      - ml/fetch_neu_det.py
+      - .github/workflows/demo.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            ml/requirements.txt
+      - name: Install system library for OpenCV
+        run: sudo apt-get update && sudo apt-get install -y libgl1
+      - name: Install PyTorch (CPU)
+        run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r backend/requirements.txt -r ml/requirements.txt onnx==1.24.0 onnxruntime==1.32.0 onnxslim==0.1.101
+      - name: Download the published model (checks its SHA-256)
+        run: python ml/download_model.py
+      - name: Download NEU-DET (pinned revision)
+        run: python ml/fetch_neu_det.py --out data/neu_det
+      - name: Export, score and pick samples
+        run: python ml/build_demo.py --weights models/defect_model.pt --data data/neu_det --out _site
+      - name: Add the page
+        run: cp demo/index.html demo/app.js demo/detect.js demo/style.css _site/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: demo-site
+          path: _site
+          retention-days: 14
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: demo
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: demo/package-lock.json
+      - uses: actions/download-artifact@v8
+        with:
+          name: demo-site
+          path: _site
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - name: Browser test against the Python boxes
+        run: node e2e.mjs ../_site
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: demo-screenshots
+          path: demo/e2e-*.png
+          retention-days: 14
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
