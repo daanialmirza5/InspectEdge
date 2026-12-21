@@ -1,15 +1,22 @@
 # InspectEdge
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/daanialmirza5/InspectEdge/actions/workflows/ci.yml/badge.svg)](https://github.com/daanialmirza5/InspectEdge/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.0+-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![YOLOv8](https://img.shields.io/badge/Ultralytics-YOLOv8-FF6F00?logo=yolo&logoColor=white)](https://docs.ultralytics.com/)
-[![Vite](https://img.shields.io/badge/Vite-6.0+-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Browser demo](https://github.com/daanialmirza5/InspectEdge/actions/workflows/demo.yml/badge.svg)](https://github.com/daanialmirza5/InspectEdge/actions/workflows/demo.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> **Edge AI Industrial Defect Detection & Quality Control System** — Computer-vision assisted visual inspection platform with real-time YOLO inference, transparent multi-tier decision logic, bounding box evidence annotation, searchable audit history, and manufacturing analytics.
+Computer-vision inspection for manufacturing: a YOLO detector finds surface defects, an explicit
+accept / review / reject policy decides what happens to the part, and every decision is stored with
+its evidence in a searchable audit history (FastAPI + React).
+
+**Try the trained model in your browser: https://daanialmirza5.github.io/InspectEdge/**
+It runs on your device with ONNX Runtime Web; nothing is uploaded.
+
+| Trained model | Held-out test split (180 images, 420 boxes) |
+|---|---|
+| YOLOv8n fine-tuned on NEU-DET steel surface defects, trained on free GitHub Actions runners ([model card](docs/MODEL_CARD.md)) | mAP50 0.715, mAP50-95 0.417. Weak on crazing (AP50 0.30) and rolled-in scale (0.57). |
+
+The demo build exports the weights to ONNX, scores the ONNX file on the same test split, and checks in
+Chromium that the page finds the same boxes as the Python model before it deploys ([demo/](demo/)).
 
 ---
 
