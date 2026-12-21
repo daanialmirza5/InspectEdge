@@ -39,7 +39,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libgl1
       - name: Install PyTorch (CPU)
         run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-      - run: pip install -r backend/requirements.txt -r ml/requirements.txt onnx==1.24.0 onnxruntime==1.32.0 onnxslim==0.1.101
+      - run: pip install -r backend/requirements.txt -r ml/requirements.txt onnx==1.24.0 onnxruntime==1.32.0 onnxslim==0.1.101 onnxscript==0.7.2
       - name: Download the published model (checks its SHA-256)
         run: python ml/download_model.py
       - name: Download NEU-DET (pinned revision)

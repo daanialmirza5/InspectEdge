@@ -28,7 +28,7 @@ from fetch_neu_det import CLASSES, REPO_ID, REVISION
 IMGSZ = 224
 CONF = 0.25
 IOU = 0.7
-OPSET = 17
+OPSET = 18  # the lowest opset the PyTorch 2.16 exporter writes
 PARITY_MIN_IOU = 0.9
 PARITY_MAX_SCORE_GAP = 0.02
 
