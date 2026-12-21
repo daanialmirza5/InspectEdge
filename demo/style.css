@@ -138,7 +138,8 @@ label.upload:hover { background: #eef4fc; }
 .legend li { display: flex; align-items: center; gap: 6px; }
 
 .how p { max-width: 70ch; }
-.scores { border-collapse: collapse; margin: 14px 0 10px; min-width: min(100%, 640px); background: var(--panel); }
+.table-wrap { overflow-x: auto; margin: 14px 0 10px; }
+.scores { border-collapse: collapse; min-width: min(100%, 640px); background: var(--panel); }
 .scores caption { text-align: left; color: var(--ink-2); padding-bottom: 6px; }
 .scores th, .scores td { padding: 8px 12px; border-bottom: 1px solid var(--rule); text-align: right; }
 .scores th[scope="row"], .scores thead th:first-child { text-align: left; font-weight: 500; }
@@ -147,7 +148,7 @@ label.upload:hover { background: #eef4fc; }
 
 @media (max-width: 760px) {
   .bench { grid-template-columns: 1fr; }
-  .scores { display: block; overflow-x: auto; }
+  .scores th, .scores td { padding: 7px 8px; font-size: 0.9rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

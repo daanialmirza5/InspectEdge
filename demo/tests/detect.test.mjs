@@ -5,9 +5,11 @@ import {
   decode,
   iou,
   letterbox,
+  letterboxPixels,
   matchBoxes,
   nms,
   parseLabel,
+  resizeLinear,
   toImageBoxes,
   toTensor,
 } from "../detect.js";
@@ -91,6 +93,64 @@ test("toImageBoxes undoes the letterbox and clips to the image", () => {
   near(box.y1, 0);
   near(box.x2, 200);
   near(box.y2, 200);
+});
+
+// Expected values from cv2.resize(..., INTER_LINEAR), OpenCV 4.10.0.84 (the
+// version in backend/requirements.txt), on a seeded random 7 x 5 image.
+const CV_SRC = [
+  [95, 130, 194, 217, 207, 235, 15],
+  [163, 33, 215, 217, 130, 248, 189],
+  [16, 69, 184, 232, 205, 78, 169],
+  [61, 125, 10, 29, 240, 66, 19],
+  [182, 39, 59, 4, 59, 81, 222],
+];
+const CV_9X6 = [
+  [95, 118, 158, 199, 217, 209, 222, 161, 15],
+  [146, 87, 125, 211, 217, 164, 202, 211, 146],
+  [77, 62, 117, 203, 226, 185, 160, 158, 177],
+  [35, 73, 101, 119, 147, 203, 138, 84, 106],
+  [91, 99, 67, 22, 23, 156, 125, 70, 70],
+  [182, 86, 48, 47, 4, 47, 71, 128, 222],
+];
+const CV_16X11 = [
+  [95, 100, 116, 132, 160, 188, 202, 212, 215, 210, 209, 222, 234, 145, 49, 15],
+  [107, 108, 110, 115, 152, 190, 204, 213, 212, 201, 197, 216, 236, 160, 76, 47],
+  [138, 127, 97, 73, 133, 194, 210, 215, 204, 178, 166, 203, 240, 195, 144, 125],
+  [149, 132, 82, 42, 119, 195, 214, 217, 200, 165, 146, 187, 229, 214, 194, 187],
+  [83, 78, 65, 57, 121, 184, 207, 219, 213, 189, 169, 163, 156, 164, 174, 178],
+  [16, 24, 47, 73, 123, 173, 201, 222, 226, 214, 193, 138, 82, 115, 155, 169],
+  [36, 45, 71, 95, 99, 104, 117, 132, 157, 193, 207, 142, 77, 84, 96, 101],
+  [57, 67, 94, 117, 76, 34, 33, 43, 89, 172, 221, 146, 72, 53, 38, 33],
+  [105, 103, 98, 91, 63, 34, 25, 22, 54, 121, 164, 119, 74, 80, 89, 93],
+  [160, 143, 97, 54, 52, 50, 36, 18, 27, 63, 90, 85, 78, 122, 168, 185],
+  [182, 160, 97, 40, 48, 57, 40, 16, 16, 40, 61, 71, 80, 138, 200, 222],
+];
+
+// Not bit-exact: 225 of these 230 pixels match OpenCV and the other 5 are one
+// grey level off (right-hand columns of the edge rows). The browser's own
+// canvas scaling is several levels off, which moved scores by up to 0.02.
+test("resizeLinear is within one grey level of OpenCV INTER_LINEAR", () => {
+  const src = Uint8ClampedArray.from(CV_SRC.flat());
+  let exact = 0;
+  let total = 0;
+  for (const want of [CV_9X6, CV_16X11]) {
+    const got = resizeLinear(src, 7, 5, want[0].length, want.length, 1);
+    want.flat().forEach((v, i) => {
+      assert.ok(Math.abs(got[i] - v) <= 1, `pixel ${i}: ${got[i]} vs OpenCV ${v}`);
+      exact += got[i] === v ? 1 : 0;
+      total += 1;
+    });
+  }
+  assert.ok(exact / total >= 0.97, `only ${exact} of ${total} pixels match exactly`);
+});
+
+test("letterboxPixels pads with grey 114 around the resized image", () => {
+  const rgba = new Uint8ClampedArray(4 * 2 * 1).fill(200); // 2 x 1 white-ish image
+  const { pixels, lb } = letterboxPixels(rgba, 2, 1, 4); // -> 4 x 2, rows 1-2 of 4
+  assert.equal(lb.top, 1);
+  assert.equal(pixels[0], 114); // top-left is padding
+  assert.equal(pixels[(1 * 4 + 0) * 4], 200); // first image row
+  assert.equal(pixels[(3 * 4 + 3) * 4], 114); // bottom-right is padding
 });
 
 test("parseLabel reads a normalised YOLO line", () => {

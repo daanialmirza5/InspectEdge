@@ -5,7 +5,7 @@ import {
   INPUT_SIZE,
   decode,
   iou,
-  letterbox,
+  letterboxPixels,
   nms,
   toImageBoxes,
   toTensor,
@@ -21,10 +21,8 @@ const MATCH_IOU = 0.5;
 const $ = (id) => document.getElementById(id);
 const view = $("view");
 const ctx = view.getContext("2d");
-const input = document.createElement("canvas");
-input.width = INPUT_SIZE;
-input.height = INPUT_SIZE;
-const inputCtx = input.getContext("2d", { willReadFrequently: true });
+const source = document.createElement("canvas");
+const sourceCtx = source.getContext("2d", { willReadFrequently: true });
 
 const state = { session: null, samples: null, image: null, truth: [], raw: [], active: null };
 
@@ -50,11 +48,11 @@ function loadImage(src) {
 async function detect(img, conf = 0.05) {
   const w = img.naturalWidth;
   const h = img.naturalHeight;
-  const lb = letterbox(w, h);
-  inputCtx.fillStyle = "rgb(114,114,114)";
-  inputCtx.fillRect(0, 0, INPUT_SIZE, INPUT_SIZE);
-  inputCtx.drawImage(img, lb.left, lb.top, lb.newW, lb.newH);
-  const pixels = inputCtx.getImageData(0, 0, INPUT_SIZE, INPUT_SIZE).data;
+  // Read the pixels at their own size, then resize the way OpenCV does.
+  source.width = w;
+  source.height = h;
+  sourceCtx.drawImage(img, 0, 0);
+  const { pixels, lb } = letterboxPixels(sourceCtx.getImageData(0, 0, w, h).data, w, h);
   const tensor = new ort.Tensor("float32", toTensor(pixels), [1, 3, INPUT_SIZE, INPUT_SIZE]);
   const t0 = performance.now();
   const out = await state.session.run({ [state.session.inputNames[0]]: tensor });
@@ -225,7 +223,7 @@ function buildSamples() {
 function buildScores(meta) {
   const rows = $("scoreRows");
   rows.replaceChildren();
-  const names = { pytorch: "PyTorch (.pt, used by the app)", onnx: "ONNX (.onnx, used on this page)" };
+  const names = { pytorch: "PyTorch, used by the app", onnx: "ONNX, used on this page" };
   for (const key of ["pytorch", "onnx"]) {
     const m = meta.test_split[key];
     const tr = document.createElement("tr");
@@ -278,7 +276,7 @@ async function main() {
     ort.env.wasm.wasmPaths = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
     state.session = await ort.InferenceSession.create("model.onnx", { executionProviders: ["wasm"] });
     setStatus("");
-    await openSample(0);
+    await openSample(Math.floor(Math.random() * samples.items.length));
     window.__demo.resolve();
   } catch (err) {
     setStatus(`The demo could not start: ${err.message}`, true);

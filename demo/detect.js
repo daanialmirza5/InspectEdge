@@ -25,6 +25,87 @@ export function letterbox(width, height, size = INPUT_SIZE) {
   return { r, newW, newH, left, top, size };
 }
 
+// cv2.resize(src, (dw, dh), interpolation=INTER_LINEAR) for 8-bit pixels,
+// with OpenCV's half-pixel centres and 11-bit fixed-point weights (within one
+// grey level of OpenCV; see the test). The
+// browser's own canvas scaling rounds differently, enough to move scores by
+// a few hundredths, so the page resizes with this instead.
+const COEF_BITS = 11;
+const COEF_SCALE = 1 << COEF_BITS;
+
+function linearTaps(dn, sn) {
+  const scale = sn / dn;
+  const idx = new Int32Array(dn);
+  const w = new Int32Array(2 * dn);
+  for (let d = 0; d < dn; d++) {
+    let f = (d + 0.5) * scale - 0.5;
+    let s = Math.floor(f);
+    f -= s;
+    if (s < 0) {
+      f = 0;
+      s = 0;
+    }
+    if (s >= sn - 1) {
+      f = 0;
+      s = sn - 1;
+    }
+    idx[d] = s;
+    w[2 * d] = Math.round((1 - f) * COEF_SCALE);
+    w[2 * d + 1] = Math.round(f * COEF_SCALE);
+  }
+  return { idx, w };
+}
+
+export function resizeLinear(src, sw, sh, dw, dh, channels = 4) {
+  const xs = linearTaps(dw, sw);
+  const ys = linearTaps(dh, sh);
+  const out = new Uint8ClampedArray(dw * dh * channels);
+  const rows = [new Int32Array(dw * channels), new Int32Array(dw * channels)];
+  const hrow = (sy, buf) => {
+    for (let dx = 0; dx < dw; dx++) {
+      const s0 = xs.idx[dx];
+      const s1 = Math.min(s0 + 1, sw - 1);
+      for (let c = 0; c < channels; c++) {
+        buf[dx * channels + c] =
+          src[(sy * sw + s0) * channels + c] * xs.w[2 * dx] + src[(sy * sw + s1) * channels + c] * xs.w[2 * dx + 1];
+      }
+    }
+  };
+  for (let dy = 0; dy < dh; dy++) {
+    const s0 = ys.idx[dy];
+    hrow(s0, rows[0]);
+    hrow(Math.min(s0 + 1, sh - 1), rows[1]);
+    const b0 = ys.w[2 * dy];
+    const b1 = ys.w[2 * dy + 1];
+    const base = dy * dw * channels;
+    for (let i = 0; i < dw * channels; i++) {
+      // OpenCV's vertical pass: drop 4 bits, multiply-high by the weight, round.
+      out[base + i] = ((((rows[0][i] >> 4) * b0) >> 16) + (((rows[1][i] >> 4) * b1) >> 16) + 2) >> 2;
+    }
+  }
+  return out;
+}
+
+// Ultralytics letterbox on raw RGBA pixels: resize like OpenCV, then centre
+// on a size x size canvas filled with grey 114.
+export function letterboxPixels(rgba, width, height, size = INPUT_SIZE) {
+  const lb = letterbox(width, height, size);
+  const resized =
+    lb.newW === width && lb.newH === height ? rgba : resizeLinear(rgba, width, height, lb.newW, lb.newH, 4);
+  const out = new Uint8ClampedArray(size * size * 4);
+  for (let i = 0; i < size * size; i++) {
+    out[4 * i] = 114;
+    out[4 * i + 1] = 114;
+    out[4 * i + 2] = 114;
+    out[4 * i + 3] = 255;
+  }
+  for (let y = 0; y < lb.newH; y++) {
+    const from = y * lb.newW * 4;
+    out.set(resized.subarray(from, from + lb.newW * 4), ((y + lb.top) * size + lb.left) * 4);
+  }
+  return { pixels: out, lb };
+}
+
 // RGBA pixels (size x size) to a float32 CHW tensor in [0, 1], RGB order.
 export function toTensor(rgba, size = INPUT_SIZE) {
   const n = size * size;

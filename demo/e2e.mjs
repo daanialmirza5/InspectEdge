@@ -15,9 +15,9 @@ import { chromium } from "playwright";
 import { matchBoxes } from "./detect.js";
 
 const MIN_IOU = 0.9;
-const MAX_SCORE_GAP = 0.03;
+const MAX_SCORE_GAP = 0.01;
 // A box this close to the 0.25 threshold may show up on one side only.
-const EDGE_MARGIN = 0.03;
+const EDGE_MARGIN = 0.01;
 
 const root = resolve(process.argv[2] ?? "../_site");
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".onnx": "application/octet-stream" };
@@ -57,7 +57,12 @@ try {
       `${ok ? "ok  " : "FAIL"} ${item.name}: ${got.length} boxes in browser, ${item.expected.length} in Python, ` +
         `worst IoU ${worstIou.toFixed(3)}, worst score gap ${worstGap.toFixed(3)}, unmatched ${m.unmatchedGot.length + m.unmatchedWant.length}`,
     );
-    if (!ok) failures.push(`${item.name} differs from Python`);
+    if (!ok) {
+      const fmt = (b) => `${b.cls}@${b.score.toFixed(3)} [${[b.x1, b.y1, b.x2, b.y2].map((v) => v.toFixed(1)).join(", ")}]`;
+      console.log(`     only in browser: ${m.unmatchedGot.map(fmt).join("; ") || "-"}`);
+      console.log(`     only in Python:  ${m.unmatchedWant.map(fmt).join("; ") || "-"}`);
+      failures.push(`${item.name} differs from Python`);
+    }
   }
 
   // The page itself: a sample is open and the summary sentence is filled in.

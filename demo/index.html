@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%232b3138%22/%3E%3Crect x=%223.5%22 y=%224.5%22 width=%229%22 height=%227%22 fill=%22none%22 stroke=%22%23f47230%22 stroke-width=%221.6%22/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -55,18 +56,20 @@
 
     <section aria-labelledby="samplesTitle">
       <h2 id="samplesTitle">Test images</h2>
-      <p class="note" id="sampleRule">The first two test images of each class by file number, not picked by hand. They load from Hugging Face.</p>
+      <p class="note" id="sampleRule">The first two test images of each class by file number, not picked by hand; the page opens on a random one. They load from Hugging Face.</p>
       <ul id="samples" class="samples"></ul>
       <ul class="legend" id="legend" aria-label="Defect classes"></ul>
     </section>
 
     <section aria-labelledby="howTitle" class="how">
       <h2 id="howTitle">How good is it</h2>
+      <div class="table-wrap">
       <table class="scores">
         <caption>Held-out test split: 180 images, 420 labelled defects</caption>
         <thead><tr><th scope="col">Model file</th><th scope="col">Precision</th><th scope="col">Recall</th><th scope="col">mAP50</th><th scope="col">mAP50-95</th></tr></thead>
         <tbody id="scoreRows"><tr><td colspan="5">Loading...</td></tr></tbody>
       </table>
+      </div>
       <p>
         Both rows come from the same Ultralytics evaluation, run by the build that made this page.
         The browser uses the ONNX file. A browser test also checks that this page finds the same boxes as the Python model on every sample image.
